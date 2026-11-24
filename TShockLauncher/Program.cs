@@ -27,6 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 using System.Reflection;
+using System.Runtime.InteropServices;
 using TShockPluginManager;
 
 // On occasion, users have been seen extracting TShock into their client installation directory -- this is of course incorrect, and is known
@@ -50,8 +51,45 @@ if (File.Exists("TerrariaServer.exe"))
 Dictionary<string, Assembly> _cache = new Dictionary<string, Assembly>();
 
 System.Runtime.Loader.AssemblyLoadContext.Default.Resolving += Default_Resolving;
+System.Runtime.Loader.AssemblyLoadContext.Default.ResolvingUnmanagedDll += Default_ResolvingUnmanagedDll;
 
 return await StartAsync();
+
+/// <summary>
+/// Resolves the GNS_Wrapper native library from ./runtimes/&lt;os&gt;-&lt;arch&gt;/native/
+/// </summary>
+IntPtr Default_ResolvingUnmanagedDll(Assembly assembly, string unmanagedDllName)
+{
+	if (!unmanagedDllName.Equals("GNS_Wrapper", StringComparison.OrdinalIgnoreCase)
+		&& !unmanagedDllName.Equals("GNS_Wrapper.dll", StringComparison.OrdinalIgnoreCase)
+		&& !unmanagedDllName.Equals("libGNS_Wrapper.so", StringComparison.OrdinalIgnoreCase)
+		&& !unmanagedDllName.Equals("libGNS_Wrapper.dylib", StringComparison.OrdinalIgnoreCase))
+	{
+		return IntPtr.Zero;
+	}
+
+	var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+	var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+	var fileName = OperatingSystem.IsWindows() ? "GNS_Wrapper.dll" : OperatingSystem.IsMacOS() ? "libGNS_Wrapper.dylib" : "libGNS_Wrapper.so";
+
+	var nativeDir = Path.Combine(AppContext.BaseDirectory, "runtimes", $"{os}-{arch}", "native");
+	var wrapperPath = Path.Combine(nativeDir, fileName);
+	if (!File.Exists(wrapperPath))
+		return IntPtr.Zero;
+
+	if (OperatingSystem.IsLinux())
+	{
+		// The official Linux wrapper links against these, preload the copies that ship next to it.
+		foreach (var dependency in new[] { "libcrypto.so.1.1", "libssl.so.1.1", "libprotobuf.so.3.15.3.0" })
+		{
+			var dependencyPath = Path.Combine(nativeDir, dependency);
+			if (File.Exists(dependencyPath))
+				NativeLibrary.TryLoad(dependencyPath, out _);
+		}
+	}
+
+	return NativeLibrary.Load(wrapperPath);
+}
 
 /// <summary>
 /// Resolves a module from the ./bin folder, either with a .dll by preference or .exe

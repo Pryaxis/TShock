@@ -1085,7 +1085,7 @@ namespace TShockAPI
 			get
 			{
 				return RealPlayer
-					   && (Client != null && Client.IsActive && !Client.PendingTermination);
+					   && (Client != null && Client.IsActive && Client.Status != RemoteClient.ConnStatus.PendingTermination);
 			}
 		}
 
@@ -2228,7 +2228,7 @@ namespace TShockAPI
 		/// <param name="reason">The reason for causing damage to player.</param>
 		public virtual void DamagePlayer(int damage, PlayerDeathReason reason)
 		{
-			NetMessage.SendPlayerHurt(Index, reason, damage, (new Random()).Next(-1, 1), false, false, 0, -1, -1);
+			NetMessage.SendPlayerHurt(Index, reason, damage, (new Random()).Next(-1, 1), false, false, 0, true, -1, -1);
 		}
 
 		/// <summary>
@@ -2516,7 +2516,15 @@ namespace TShockAPI
 			if (!RealPlayer || !ConnectionAlive)
 				return;
 
-			Client.Socket.AsyncSend(data, 0, data.Length, Client.ServerWriteCallBack);
+			try
+			{
+				Client.Socket.AsyncSend(data, 0, data.Length, Client.ServerWriteCallBack);
+			}
+			catch (Exception ex) when (ex is System.IO.IOException || ex is InvalidOperationException || ex is System.Net.Sockets.SocketException)
+			{
+				// The client dropped between the ConnectionAlive check and the send (GNS throws SocketException for this on 1.4.6).
+				Client.RequestTermination("TShock: send failed");
+			}
 		}
 
 		/// <summary>
