@@ -36,6 +36,7 @@ using Timer = System.Timers.Timer;
 using System.Linq;
 using Terraria.GameContent;
 using Terraria.GameContent.Creative;
+using Terraria.GameContent.Events;
 namespace TShockAPI
 {
 	/// <summary>
@@ -1420,7 +1421,7 @@ namespace TShockAPI
 				{
 					for (int i = 0; i < 50; i++) //51 is trash can, 52-55 is coins, 56-59 is ammo
 					{
-						if (TPlayer.inventory[i] == null || !TPlayer.inventory[i].active || TPlayer.inventory[i].Name == "")
+						if (TPlayer.inventory[i] == null || TPlayer.inventory[i].IsAir || TPlayer.inventory[i].Name == "")
 						{
 							flag = true;
 							break;
@@ -1734,18 +1735,58 @@ namespace TShockAPI
 		}
 
 		/// <summary>
+		/// If the player is allowed to skip the respawn timer. Does not account for time spent being dead in case of network lag.
+		/// </summary>
+		public bool CanSkipRespawnTimer()
+		{
+			if (TPlayer.ghost)
+				return false;
+
+			if (TPlayer.pvpDeath)
+				return false;
+
+			if (TPlayer.NearAnyNPCsThatBlockRespawn())
+				return false;
+
+			if (TPlayer.AnyBossHindersRespawnTime())
+				return false;
+
+			if (Main.snowMoon || Main.pumpkinMoon || DD2Event.Ongoing)
+				return false;
+
+			return true;
+		}
+
+		/// <summary>
 		/// Removes the projectile with the given index and owner.
 		/// </summary>
 		/// <param name="index">The projectile's index.</param>
 		/// <param name="owner">The projectile's owner.</param>
 		public void RemoveProjectile(int index, int owner)
 		{
+			int generation = 0;
+			int slot = TShock.Utils.SearchProjectile((short)index, owner);
+			if (slot >= 0 && slot < Main.maxProjectiles)
+				generation = Main.projectile[slot].key.Generation;
+
+			RemoveProjectile(index, owner, generation);
+		}
+
+		/// <summary>
+		/// Removes a projectile whose generation is already known, typically taken from the packet.
+		/// </summary>
+		/// <param name="index">The projectile's identity.</param>
+		/// <param name="owner">The player index of the projectile's owner.</param>
+		/// <param name="generation">Slot-reuse counter from the sender's ProjectileKey.</param>
+		public void RemoveProjectile(int index, int owner, int generation)
+		{
 			using (var ms = new MemoryStream())
 			{
 				var msg = new ProjectileRemoveMsg
 				{
 					Index = (short)index,
-					Owner = (byte)owner
+					Owner = (byte)owner,
+					Generation = generation
 				};
 				msg.PackFull(ms);
 				SendRawData(ms.ToArray());
@@ -1984,7 +2025,7 @@ namespace TShockAPI
 
 		private void GiveItemByDrop(int type, int stack, int prefix)
 		{
-			int itemIndex = Item.NewItem(new EntitySource_DebugCommand(), (int)X, (int)Y, TPlayer.width, TPlayer.height, type, stack, true, prefix, true);
+			int itemIndex = Item.NewItem(new EntitySource_DebugCommand(), (int)X, (int)Y, TPlayer.width, TPlayer.height, type, stack, true, prefix, Terraria.NewItemOwnership.None);
 			Main.item[itemIndex].playerIndexTheItemIsReservedFor = this.Index;
 			SendData(PacketTypes.ItemDrop, "", itemIndex, 1);
 			SendData(PacketTypes.ItemOwner, null, itemIndex);
