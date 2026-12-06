@@ -3372,7 +3372,8 @@ namespace TShockAPI
 
 			lock (args.Player.RecentlyCreatedProjectiles)
 			{
-				if (!args.Player.RecentlyCreatedProjectiles.Any(p => p.Index == index))
+				// The index is at Main.maxProjectiles when a projectile's index hasn't been sent yet 
+				if (index == Main.maxProjectiles || !args.Player.RecentlyCreatedProjectiles.Any(p => p.Index == index))
 				{
 					args.Player.RecentlyCreatedProjectiles.Add(new GetDataHandlers.ProjectileStruct()
 					{
@@ -3386,6 +3387,16 @@ namespace TShockAPI
 		}
 
 		private static bool HandleNpcStrike(GetDataHandlerArgs args)
+		{
+			if (!HandleNpcStrikeInner(args))
+				return false;
+
+			// If we don't ack the damage on a rejected packet, the NPC will appear to deplete its health only for that client.
+			args.Player.SendData(PacketTypes.DamageNPCAck);
+			return true;
+		}
+
+		private static bool HandleNpcStrikeInner(GetDataHandlerArgs args)
 		{
 			short id = args.Data.ReadInt8();
 			var generation = args.Data.ReadInt8();
