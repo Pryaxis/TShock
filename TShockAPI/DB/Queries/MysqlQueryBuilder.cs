@@ -84,5 +84,8 @@ public class MysqlQueryBuilder : GenericQueryBuilder, IQueryBuilder
 	}
 
 	/// <inheritdoc />
+	protected override string EscapeColumnName(string column) => $"`{column}`";
+
+	/// <inheritdoc />
 	protected override string EscapeTableName(string table) => table.SFormat("`{0}`", table);
 }

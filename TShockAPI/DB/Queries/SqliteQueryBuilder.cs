@@ -94,6 +94,9 @@ public class SqliteQueryBuilder : GenericQueryBuilder, IQueryBuilder
 		throw new NotImplementedException(Enum.GetName(typeof(MySqlDbType), type));
 	}
 
+	/// <inheritdoc />
+	protected override string EscapeColumnName(string column) => $"\"{column.Replace("\"", "\"\"")}\"";
+
 	/// <summary>
 	/// Escapes the table name
 	/// </summary>
