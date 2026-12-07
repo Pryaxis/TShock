@@ -131,6 +131,6 @@ public abstract class GenericQueryBuilder : IQueryBuilder
 	/// <param name="wheres"></param>
 	/// <returns></returns>
 	protected static string BuildWhere(List<SqlValue> wheres) => wheres.Count > 0
-		? string.Empty
-		: "WHERE {0}".SFormat(string.Join(", ", wheres.Select(v => $"{v.Name} = {v.Value}")));
+		? "WHERE {0}".SFormat(string.Join(" AND ", wheres.Select(v => $"{v.Name} = {v.Value}")))
+		: string.Empty;
 }
