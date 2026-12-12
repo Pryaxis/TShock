@@ -284,6 +284,7 @@ namespace TShockAPI
 
 				TShockConfig.OnConfigRead += OnConfigRead;
 				FileTools.SetupConfig();
+				Netplay.UseUPNP = Config.Settings.EnableUPnP;
 
 				Main.ServerSideCharacter = ServerSideCharacterConfig.Settings.Enabled;
 
@@ -1444,7 +1445,7 @@ namespace TShockAPI
 
 			if (tsplr.ReceivedInfo)
 			{
-				if (!tsplr.SilentKickInProgress && tsplr.State >= (int)ConnectionState.RequestingWorldData && tsplr.FinishedHandshake) //The player has left, do not broadcast any clients exploiting the behaviour of not spawning their player.
+				if (!tsplr.SilentKickInProgress && tsplr.FinishedHandshake) //The player has left, do not broadcast any clients exploiting the behaviour of not spawning their player.
 					Utils.Broadcast(GetString("{0} has left.", tsplr.Name), Color.Yellow);
 				Log.Info(GetString("{0} disconnected.", tsplr.Name));
 
@@ -1696,7 +1697,9 @@ namespace TShockAPI
 			PacketTypes.PasswordSend,
 			PacketTypes.ItemDrop,
 			PacketTypes.ItemOwner,
-			PacketTypes.SyncLoadout
+			PacketTypes.SyncLoadout,
+			PacketTypes.PlayerPlatformInfo,
+			PacketTypes.CustomServerAck
 		];
 
 		/// <summary>OnGetData - Called when the server gets raw data packets.</summary>
@@ -1903,6 +1906,7 @@ namespace TShockAPI
 			{
 				Netplay.ListenPort = file.Settings.ServerPort;
 			}
+			Netplay.UseUPNP = file.Settings.EnableUPnP;
 
 			if (file.Settings.MaxSlots > Main.maxPlayers - file.Settings.ReservedSlots)
 				file.Settings.MaxSlots = Main.maxPlayers - file.Settings.ReservedSlots;

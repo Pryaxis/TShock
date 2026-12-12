@@ -90,10 +90,17 @@ namespace TShockAPI
 		/// <summary>
 		/// Provides the real IP address from a RemoteEndPoint string that contains a port and an IP
 		/// </summary>
-		/// <param name="mess">A string IPv4 address in IP:PORT form.</param>
-		/// <returns>A string IPv4 address.</returns>
+		/// <param name="mess">A string IP address in IP:PORT form. IPv6 addresses (which GNS connections can report) use the [IP]:PORT form.</param>
+		/// <returns>A string IP address. IPv4-mapped IPv6 addresses are returned as plain IPv4.</returns>
 		public string GetRealIP(string mess)
 		{
+			if (System.Net.IPEndPoint.TryParse(mess, out var endPoint))
+			{
+				var address = endPoint.Address;
+				if (address.IsIPv4MappedToIPv6)
+					address = address.MapToIPv4();
+				return address.ToString();
+			}
 			return mess.Split(':')[0];
 		}
 
