@@ -496,6 +496,7 @@ namespace TShockAPI
 			if (disposing)
 			{
 				// NOTE: order is important here
+				_sigtermRegistration?.Dispose();
 				if (Geo != null)
 				{
 					Geo.Dispose();
