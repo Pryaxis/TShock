@@ -273,6 +273,7 @@ namespace TShockAPI
 			TerrariaApi.Reporting.CrashReporter.HeapshotRequesting += CrashReporter_HeapshotRequesting;
 
 			Console.CancelKeyPress += new ConsoleCancelEventHandler(ConsoleCancelHandler);
+			_sigtermRegistration = PosixSignalRegistration.Create(PosixSignal.SIGTERM, SigtermHandler);
 
 			try
 			{
@@ -495,6 +496,7 @@ namespace TShockAPI
 			if (disposing)
 			{
 				// NOTE: order is important here
+				_sigtermRegistration?.Dispose();
 				if (Geo != null)
 				{
 					Geo.Dispose();
@@ -730,6 +732,9 @@ namespace TShockAPI
 
 		private bool tryingToShutdown = false;
 
+		/// <summary>Keeps the SIGTERM handler registered for the lifetime of the server.</summary>
+		private PosixSignalRegistration _sigtermRegistration;
+
 		/// <summary> ConsoleCancelHandler - Handles when Ctrl + C is sent to the server for a safe shutdown. </summary>
 		/// <param name="sender">The sender</param>
 		/// <param name="args">The ConsoleCancelEventArgs associated with the event.</param>
@@ -749,6 +754,21 @@ namespace TShockAPI
 
 			// Perform a safe shutdown
 			TShock.Utils.StopServer(true, GetString("Server console interrupted!"));
+		}
+
+		/// <summary>SigtermHandler - Handles SIGTERM (docker stop, systemctl stop) the same way as Ctrl + C, so the world is saved.</summary>
+		/// <param name="context">The PosixSignalContext associated with the signal.</param>
+		private void SigtermHandler(PosixSignalContext context)
+		{
+			// A second SIGTERM falls through to the default behavior and terminates the process
+			if (tryingToShutdown)
+				return;
+
+			context.Cancel = true;
+
+			tryingToShutdown = true;
+
+			TShock.Utils.StopServer(true, GetString("Server received SIGTERM!"));
 		}
 
 		/// <summary>HandleCommandLine - Handles the command line parameters passed to the server.</summary>
