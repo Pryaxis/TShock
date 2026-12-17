@@ -104,13 +104,30 @@ namespace TShockAPI.Sockets
 		{
 			Tuple<SocketReceiveCallback, object> tuple = (Tuple<SocketReceiveCallback, object>)result.AsyncState;
 
+			// The receive callback has to run for every read that was started, even a failed one. Terraria 1.4.6 waits in RemoteClient.Reset until the
+			// callback has cleared RemoteClient._isReading, so a skipped callback leaves the server loop thread spinning there forever.
+			int length;
 			try
 			{
-				tuple.Item1(tuple.Item2, this._connection.GetStream().EndRead(result));
+				length = this._connection.GetStream().EndRead(result);
+			}
+			catch (Exception ex)
+			{
+				if (!(ex is InvalidOperationException || ex is IOException))
+				{
+					TShock.Log.Error(ex.ToString());
+				}
+				// Read errors are common behaviour during client disconnects. Closing and reporting 0 bytes makes the client terminate.
+				((ISocket)this).Close();
+				length = 0;
+			}
+
+			try
+			{
+				tuple.Item1(tuple.Item2, length);
 			}
 			catch (Exception ex) when (ex is InvalidOperationException || ex is IOException)
 			{
-				// This is common behaviour during client disconnects
 				((ISocket)this).Close();
 			}
 			catch (Exception ex)
