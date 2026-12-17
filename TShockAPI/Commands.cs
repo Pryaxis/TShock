@@ -4793,7 +4793,7 @@ namespace TShockAPI
 					}
 				case "define":
 					{
-						if (args.Player.Account == null)
+						if (!args.Player.IsLoggedIn)
 						{
 							args.Player.SendErrorMessage(GetString("You must be logged in to define a region."));
 							break;
