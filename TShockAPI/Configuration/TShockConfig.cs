@@ -356,9 +356,21 @@ namespace TShockAPI.Configuration
 		[Description("The reason given when banning hardcore players on death.")]
 		public string HardcoreBanReason = GetString("Death results in a ban");
 
-		/// <summary>If GeoIP is enabled, this will kick users identified as being under a proxy.</summary>
-		[Description("If GeoIP is enabled, this will kick users identified as being under a proxy.")]
+		/// <summary>Kicks users identified as connecting through a proxy. Uses the legacy GeoIP "A1" country code, plus the IP2Proxy database or the IP2Location.io API when either is configured.</summary>
+		[Description("Kicks users identified as connecting through a proxy. Uses the legacy GeoIP A1 country code, plus the IP2Proxy database or the IP2Location.io API when either is configured.")]
 		public bool KickProxyUsers = true;
+
+		/// <summary>Path to an IP2Proxy BIN database used by KickProxyUsers to detect public proxies, web proxies and Tor exit nodes. Leave empty to disable database lookups.</summary>
+		[Description("Path to an IP2Proxy BIN database used by KickProxyUsers to detect public proxies, web proxies and Tor exit nodes. Leave empty to disable database lookups.")]
+		public string IP2ProxyDatabasePath = "";
+
+		/// <summary>Whether KickProxyUsers should query the IP2Location.io API to detect public proxies, web proxies and Tor exit nodes.</summary>
+		[Description("Whether KickProxyUsers should query the IP2Location.io API to detect public proxies, web proxies and Tor exit nodes.")]
+		public bool UseIP2LocationIoProxyDetection = false;
+
+		/// <summary>Optional IP2Location.io API key used when UseIP2LocationIoProxyDetection is enabled. Leave empty to use keyless lookups.</summary>
+		[Description("Optional IP2Location.io API key used when UseIP2LocationIoProxyDetection is enabled. Leave empty to use keyless lookups.")]
+		public string IP2LocationIoApiKey = "";
 
 		/// <summary>Require all players to register or login before being allowed to play.</summary>
 		[Description("Require all players to register or login before being allowed to play.")]

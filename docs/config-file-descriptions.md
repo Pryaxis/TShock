@@ -360,8 +360,18 @@ Whether or not to kick users when they surpass the TilePlace threshold.
 * **Field type**: `Boolean`
 * **Default**: `False`
 
+## IP2LocationIoApiKey  
+Optional IP2Location.io API key used when UseIP2LocationIoProxyDetection is enabled. Leave empty to use keyless lookups.
+* **Field type**: `String`
+* **Default**: ``
+
+## IP2ProxyDatabasePath  
+Path to an IP2Proxy BIN database used by KickProxyUsers to detect public proxies, web proxies and Tor exit nodes. Leave empty to disable database lookups.
+* **Field type**: `String`
+* **Default**: ``
+
 ## KickProxyUsers  
-If GeoIP is enabled, this will kick users identified as being under a proxy.
+Kicks users identified as connecting through a proxy. Uses the legacy GeoIP "A1" country code, plus the IP2Proxy database or the IP2Location.io API when either is configured.
 * **Field type**: `Boolean`
 * **Default**: `True`
 
@@ -671,6 +681,11 @@ Disables a player if this number of tiles is painted within 1 second.
 Disables a player and reverts their actions if this number of tile places is exceeded within 1 second.
 * **Field type**: `Int32`
 * **Default**: `32`
+
+## UseIP2LocationIoProxyDetection  
+Whether KickProxyUsers should query the IP2Location.io API to detect public proxies, web proxies and Tor exit nodes.
+* **Field type**: `Boolean`
+* **Default**: `False`
 
 ## UseServerName  
 Whether or not to use ServerName in place of the world name.
