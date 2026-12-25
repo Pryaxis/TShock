@@ -116,6 +116,9 @@ namespace TShockAPI
 		public static bool OverridePort;
 		/// <summary>Geo - Static reference to the GeoIP system which determines the location of an IP address.</summary>
 		public static GeoIPCountry Geo;
+
+		/// <summary>Proxy detection used by KickProxyUsers, based on an IP2Proxy database or the IP2Location.io API.</summary>
+		public static ProxyDetector ProxyDetection;
 		/// <summary>RestApi - Static reference to the Rest API authentication manager.</summary>
 		public static SecureRest RestApi;
 		/// <summary>RestManager - Static reference to the Rest API manager.</summary>
@@ -365,6 +368,12 @@ namespace TShockAPI
 				var geoippath = "GeoIP.dat";
 				if (Config.Settings.EnableGeoIP && File.Exists(geoippath))
 					Geo = new GeoIPCountry(geoippath);
+
+				if (Config.Settings.KickProxyUsers)
+				{
+					ProxyDetection = new ProxyDetector(Config.Settings.IP2ProxyDatabasePath,
+						Config.Settings.UseIP2LocationIoProxyDetection, Config.Settings.IP2LocationIoApiKey);
+				}
 
 				// check if a custom tile provider is to be used
 				switch(Config.Settings.WorldTileProvider?.ToLower())
@@ -1366,19 +1375,22 @@ namespace TShockAPI
 				return;
 			}
 
+			bool isProxy = false;
 			if (Geo != null)
 			{
 				var code = Geo.TryGetCountryCode(IPAddress.Parse(player.IP));
 				player.Country = code == null ? "N/A" : GeoIPCountry.GetCountryNameByCode(code);
-				if (code == "A1")
-				{
-					if (Config.Settings.KickProxyUsers)
-					{
-						player.Kick(GetString("Connecting via a proxy is not allowed."), true, true, null, false);
-						args.Handled = true;
-						return;
-					}
-				}
+				isProxy = code == "A1";
+			}
+
+			if (!isProxy && Config.Settings.KickProxyUsers && ProxyDetection != null)
+				isProxy = ProxyDetection.IsProxy(player.IP);
+
+			if (isProxy && Config.Settings.KickProxyUsers)
+			{
+				player.Kick(GetString("Connecting via a proxy is not allowed."), true, true, null, false);
+				args.Handled = true;
+				return;
 			}
 
 			Bans.CheckBan(player);

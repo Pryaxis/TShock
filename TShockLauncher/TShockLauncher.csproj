@@ -33,6 +33,7 @@
 		<PackageReference Include="MySql.Data" Version="9.1.0" />
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
         <PackageReference Include="Npgsql" Version="9.0.3" />
+		<PackageReference Include="IP2Proxy" Version="4.2.0" /> <!-- TShockAPI dependency; the launcher references TShockAPI without its assets, so copy it here -->
         
 		<PackageReference Include="ModFramework" Version="1.1.15" GeneratePathProperty="true" /> <!-- only used to extract out to ./bin. -->
 		<PackageReference Include="GetText.NET" Version="8.0.5" /> <!-- only used to extract out to ./bin. -->
