@@ -145,6 +145,7 @@ namespace TShockAPI
 			OTAPI.Hooks.Chest.QuickStack += OnQuickStack;
 			HookEvents.Terraria.Projectile.Kill_DirtAndFluidProjectiles_RunDelegateMethodPushUpForHalfBricks += OnProjectileDirtFluidKill;
 			HookEvents.Terraria.GameContent.CraftingRequests.CanCraftFromChest += OnChestCraftRequest;
+			HookEvents.Terraria.WorldGen.CheckTileBreakability += OnCheckTileBreakability;
 
 
 			// The following section is based off Player.PlaceThing_Tiles_PlaceIt and Player.PlaceThing_Tiles_PlaceIt_GetLegacyTileStyle.
@@ -3186,6 +3187,15 @@ namespace TShockAPI
 				TShock.Log.ConsoleDebug(GetString("Bouncer / OnChestCraftRequest rejected from region protection? from {0}", plr.Name));
 				args.ContinueExecution = false;
 				return;
+			}
+		}
+
+		/// <summary>Lets unsupported objects break above locked doors, which otherwise recurses until the stack overflows.</summary>
+		private static void OnCheckTileBreakability(object sender, HookEvents.Terraria.WorldGen.CheckTileBreakabilityEventArgs args)
+		{
+			if (WorldGen.destroyObject && WorldGen.IsLockedDoor(args.x, args.y + 1))
+			{
+				args.ContinueExecution = false;
 			}
 		}
 
